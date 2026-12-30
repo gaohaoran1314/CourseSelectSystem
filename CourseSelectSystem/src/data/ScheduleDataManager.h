@@ -3,9 +3,21 @@
 #include "DataManagerBase.h"
 #include "domain/Schedule.h"
 #include "domain/TeachingTask.h"
+#include <string>
 #include <vector>
 
 namespace css {
+
+// 教学任务展示信息，关联课程名和教师名，供终端选择任务时使用
+struct TaskInfo {
+    Id taskId = 0;
+    Id courseId = 0;
+    std::string courseCode;
+    std::string courseTitle;
+    Id teacherId = 0;
+    std::string teacherName;
+    std::string semester;
+};
 
 // 排课数据代管者：负责 teaching_tasks / schedules 表的持久化与实体映射
 // 负责人：李增海
@@ -15,6 +27,7 @@ public:
         : DataManagerBase(std::move(connection)) {}
 
     Result<std::vector<TeachingTask>> listTasks();
+    Result<std::vector<TaskInfo>> listTaskInfos();
     Result<std::vector<Schedule>> listSchedules();
     Result<std::vector<Schedule>> listSchedulesByTask(Id taskId);
     Result<Schedule> findScheduleById(Id id);

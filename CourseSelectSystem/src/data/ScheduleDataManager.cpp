@@ -48,6 +48,30 @@ Result<std::vector<TeachingTask>> ScheduleDataManager::listTasks() {
     return Result<std::vector<TeachingTask>>::ok(std::move(tasks));
 }
 
+Result<std::vector<TaskInfo>> ScheduleDataManager::listTaskInfos() {
+    auto q = query("SELECT t.id, c.id, c.code, c.title, t.teacher_id, te.name, t.semester "
+                   "FROM teaching_tasks t "
+                   "JOIN courses c ON c.id = t.course_id "
+                   "JOIN teachers te ON te.id = t.teacher_id "
+                   "ORDER BY t.id");
+    if (!q.isOk()) return queryError<std::vector<TaskInfo>>(q);
+
+    std::vector<TaskInfo> list;
+    PGresult* res = q.value().get();
+    for (int i = 0; i < PQntuples(res); ++i) {
+        TaskInfo info;
+        info.taskId = fieldInt(res, i, 0);
+        info.courseId = fieldInt(res, i, 1);
+        info.courseCode = fieldStr(res, i, 2);
+        info.courseTitle = fieldStr(res, i, 3);
+        info.teacherId = fieldInt(res, i, 4);
+        info.teacherName = fieldStr(res, i, 5);
+        info.semester = fieldStr(res, i, 6);
+        list.push_back(std::move(info));
+    }
+    return Result<std::vector<TaskInfo>>::ok(std::move(list));
+}
+
 Result<std::vector<Schedule>> ScheduleDataManager::listSchedules() {
     auto q = query("SELECT id, task_id, day_of_week, start_section, end_section, room "
                    "FROM schedules ORDER BY day_of_week, start_section, id");
