@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CourseSelectSystem
+Name[zh_CN]=选课系统
+Comment=C++ Course Selection System (Software Engineering Practical Training 1)
+Exec=/usr/local/bin/CourseSelectSystem
+Terminal=true
+Categories=Education;
