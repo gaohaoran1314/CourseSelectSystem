@@ -16,6 +16,7 @@ public:
     Result<std::string> listTasks();
     Result<void> arrangeTask(Id taskId, TimeSlot slot, const std::string& room);
     Result<void> adjustSchedule(Id scheduleId, TimeSlot slot, const std::string& room);
+    Result<void> cancelSchedule(Id scheduleId);
     Result<std::string> listSchedule();
 
 private:

@@ -93,13 +93,52 @@ Result<void> ScheduleController::checkAndSave(Id taskId, TimeSlot slot,
     return dm_.updateSchedule(schedule);
 }
 
-Result<void> ScheduleController::adjustSchedule(Id /*scheduleId*/, TimeSlot /*slot*/,
-                                                const std::string& /*room*/) {
-    return Result<void>::fail(ErrorCode::NotImplemented, "adjustSchedule 待实现");
+// 调课时先取出原记录的任务编号，再按新时段重新检查冲突，排除自身这条记录
+Result<void> ScheduleController::adjustSchedule(Id scheduleId, TimeSlot slot,
+                                                const std::string& room) {
+    if (!slot.isValid()) {
+        return Result<void>::fail(ErrorCode::InvalidInput, "星期或节次超出范围");
+    }
+    if (!ScheduleRule::isValidRoom(room)) {
+        return Result<void>::fail(ErrorCode::InvalidInput, "教室不能为空");
+    }
+
+    auto old = dm_.findScheduleById(scheduleId);
+    if (!old.isOk()) return Result<void>::fail(old.code(), old.message());
+
+    auto tx = dm_.beginTransaction();
+    if (!tx.isOk()) return tx;
+
+    auto result = checkAndSave(old.value().taskId(), slot, room, scheduleId);
+    if (!result.isOk()) {
+        dm_.rollbackTransaction();
+        return result;
+    }
+    auto commit = dm_.commitTransaction();
+    if (!commit.isOk()) {
+        dm_.rollbackTransaction();
+        return commit;
+    }
+    return Result<void>::ok();
+}
+
+Result<void> ScheduleController::cancelSchedule(Id scheduleId) {
+    return dm_.deleteSchedule(scheduleId);
 }
 
 Result<std::string> ScheduleController::listSchedule() {
-    return Result<std::string>::fail(ErrorCode::NotImplemented, "listSchedule 待实现");
+    auto rows = dm_.listScheduleRows();
+    if (!rows.isOk()) return Result<std::string>::fail(rows.code(), rows.message());
+
+    std::ostringstream oss;
+    oss << "编号 | 课程 | 教师 | 时间 | 教室\n";
+    for (const auto& r : rows.value()) {
+        oss << r.scheduleId << " | " << r.courseCode << " " << r.courseTitle
+            << " | " << r.teacherName << " | " << r.slot.toString()
+            << " | " << r.room << "\n";
+    }
+    oss << "共 " << rows.value().size() << " 条排课记录\n";
+    return Result<std::string>::ok(oss.str());
 }
 
 } // namespace css

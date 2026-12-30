@@ -72,6 +72,32 @@ Result<std::vector<TaskInfo>> ScheduleDataManager::listTaskInfos() {
     return Result<std::vector<TaskInfo>>::ok(std::move(list));
 }
 
+Result<std::vector<ScheduleRow>> ScheduleDataManager::listScheduleRows() {
+    auto q = query("SELECT s.id, s.task_id, c.code, c.title, te.name, "
+                   "s.day_of_week, s.start_section, s.end_section, s.room "
+                   "FROM schedules s "
+                   "JOIN teaching_tasks t ON t.id = s.task_id "
+                   "JOIN courses c ON c.id = t.course_id "
+                   "JOIN teachers te ON te.id = t.teacher_id "
+                   "ORDER BY s.day_of_week, s.start_section, s.id");
+    if (!q.isOk()) return queryError<std::vector<ScheduleRow>>(q);
+
+    std::vector<ScheduleRow> rows;
+    PGresult* res = q.value().get();
+    for (int i = 0; i < PQntuples(res); ++i) {
+        ScheduleRow row;
+        row.scheduleId = fieldInt(res, i, 0);
+        row.taskId = fieldInt(res, i, 1);
+        row.courseCode = fieldStr(res, i, 2);
+        row.courseTitle = fieldStr(res, i, 3);
+        row.teacherName = fieldStr(res, i, 4);
+        row.slot = fieldSlot(res, i, 5, 6, 7);
+        row.room = fieldStr(res, i, 8);
+        rows.push_back(std::move(row));
+    }
+    return Result<std::vector<ScheduleRow>>::ok(std::move(rows));
+}
+
 Result<std::vector<Schedule>> ScheduleDataManager::listSchedules() {
     auto q = query("SELECT id, task_id, day_of_week, start_section, end_section, room "
                    "FROM schedules ORDER BY day_of_week, start_section, id");

@@ -19,6 +19,17 @@ struct TaskInfo {
     std::string semester;
 };
 
+// 课表展示行：关联课程、教师信息，供课表输出使用
+struct ScheduleRow {
+    Id scheduleId = 0;
+    Id taskId = 0;
+    std::string courseCode;
+    std::string courseTitle;
+    std::string teacherName;
+    TimeSlot slot;
+    std::string room;
+};
+
 // 排课数据代管者：负责 teaching_tasks / schedules 表的持久化与实体映射
 // 负责人：李增海
 class ScheduleDataManager : public DataManagerBase {
@@ -28,6 +39,7 @@ public:
 
     Result<std::vector<TeachingTask>> listTasks();
     Result<std::vector<TaskInfo>> listTaskInfos();
+    Result<std::vector<ScheduleRow>> listScheduleRows();
     Result<std::vector<Schedule>> listSchedules();
     Result<std::vector<Schedule>> listSchedulesByTask(Id taskId);
     Result<Schedule> findScheduleById(Id id);
