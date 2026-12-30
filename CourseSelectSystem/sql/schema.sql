@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS teaching_tasks (
     id          SERIAL PRIMARY KEY,
     course_id   INTEGER NOT NULL REFERENCES courses(id),
     teacher_id  INTEGER NOT NULL REFERENCES teachers(id),
-    semester    VARCHAR(32) NOT NULL
+    semester    VARCHAR(32) NOT NULL,
+    UNIQUE (course_id, teacher_id, semester)
 );
 
 -- 排课记录（排课，李增海）
@@ -37,8 +38,9 @@ CREATE TABLE IF NOT EXISTS schedules (
     task_id         INTEGER NOT NULL REFERENCES teaching_tasks(id),
     day_of_week     INTEGER NOT NULL CHECK (day_of_week BETWEEN 1 AND 7),
     start_section   INTEGER NOT NULL CHECK (start_section BETWEEN 1 AND 12),
-    end_section     INTEGER NOT NULL CHECK (end_section >= start_section),
-    room            VARCHAR(64) NOT NULL
+    end_section     INTEGER NOT NULL CHECK (end_section >= start_section AND end_section <= 12),
+    room            VARCHAR(64) NOT NULL,
+    UNIQUE (task_id, day_of_week, start_section)
 );
 
 -- 选课记录（学生修课，高浩然）

@@ -20,4 +20,10 @@ ON CONFLICT (code) DO NOTHING;
 INSERT INTO teaching_tasks (course_id, teacher_id, semester) VALUES
     (1, 1, '2026-2027-1'),
     (2, 2, '2026-2027-1'),
-    (3, 1, '2026-2027-1');
+    (3, 1, '2026-2027-1')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO schedules (task_id, day_of_week, start_section, end_section, room) VALUES
+    (1, 1, 1, 2, 'A101'),
+    (2, 3, 3, 4, 'B202')
+ON CONFLICT DO NOTHING;
