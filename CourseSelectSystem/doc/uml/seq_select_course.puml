@@ -1,0 +1,53 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 15
+skinparam sequence {
+  ArrowColor #1E4FA8
+  LifeLineBorderColor #3D7BD9
+  ParticipantBackgroundColor #E8EFF8
+  ParticipantBorderColor #3D7BD9
+  ParticipantFontColor #1A2230
+  ActorBackgroundColor #E8EFF8
+  ActorBorderColor #3D7BD9
+  ActorFontColor #1A2230
+}
+
+title 交互模型：学生选课（EnrollmentController::selectCourse）
+
+actor "学生" as Actor
+participant "EnrollmentView\n（表现层）" as View
+participant "EnrollmentController\n（应用逻辑层）" as Ctrl
+participant "EnrollmentDataManager\n（数据管理层）" as DM
+database "PostgreSQL" as PG
+
+Actor -> View : 选择“选课”，输入学生编号、教学任务编号
+View -> Ctrl : selectCourse(studentId, taskId)
+activate Ctrl
+Ctrl -> DM : findStudentById / findTaskById / findCourseById
+DM -> PG : 参数化 SELECT
+PG --> DM : 行数据
+DM --> Ctrl : Result<Student / TeachingTask / Course>
+
+Ctrl -> DM : findByStudent(studentId)
+Ctrl -> Ctrl : 重复选课校验（Enrollment::isForTask）
+Ctrl -> DM : countByTask(taskId)
+Ctrl -> Ctrl : 容量校验（Course::isFull）
+Ctrl -> DM : findEnrolledCourses(studentId)
+Ctrl -> Ctrl : 学分校验（Student::canAddCredits）
+Ctrl -> DM : findScheduleSlotsByStudent / findScheduleSlotsByTask
+Ctrl -> Ctrl : 时间冲突校验（Student::hasTimeConflict）
+
+alt 任一校验失败（短路返回）
+  Ctrl --> View : Result<void>（NotFound / Conflict）
+  View --> Actor : 打印失败原因
+else 四项校验通过
+  Ctrl -> DM : insert(Enrollment(0, studentId, taskId))
+  DM -> PG : BEGIN; INSERT INTO enrollments; COMMIT
+  DM --> Ctrl : Result<void>
+  Ctrl --> View : 成功
+  View --> Actor : 打印“选课成功”
+end
+deactivate Ctrl
+@enduml

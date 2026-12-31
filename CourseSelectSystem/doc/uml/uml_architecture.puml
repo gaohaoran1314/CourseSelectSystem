@@ -1,0 +1,63 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 16
+skinparam packageStyle rectangle
+skinparam rectangle {
+  BackgroundColor #F7F9FC
+  BorderColor #D6DCE5
+  RoundCorner 8
+}
+skinparam component {
+  BackgroundColor #E8EFF8
+  BorderColor #3D7BD9
+  FontColor #1A2230
+}
+skinparam database {
+  BackgroundColor #1E4FA8
+  BorderColor #0E3F8C
+  FontColor #FFFFFF
+}
+skinparam arrowColor #1E4FA8
+skinparam arrowThickness 1.6
+
+package "表现层 presentation" as P {
+  [TerminalApp] as TA
+  [EnrollmentView] as EV
+  [ScheduleView] as SV
+  [GradeView] as GV
+}
+package "应用逻辑层 application" as A {
+  [EnrollmentController] as EC
+  [ScheduleController] as SC
+  [GradeController] as GC
+}
+package "领域层 domain" as D {
+  [Student / Course\nEnrollment] as D1
+  [Schedule /\nScheduleRule] as D2
+  [Grade] as D3
+}
+package "数据管理层 data" as M {
+  [DataManagerBase] as DMB
+  [三个业务代管者\nEnrollment/Schedule/Grade] as DM3
+  [DbConnection] as DB
+}
+database "PostgreSQL\ncourse_select" as PG
+
+TA --> EV
+TA --> SV
+TA --> GV
+EV --> EC
+SV --> SC
+GV --> GC
+EC --> DM3
+SC --> DM3
+GC --> DM3
+DM3 --|> DMB
+DMB --> DB
+DB --> PG : libpq 参数化 SQL / 事务
+EC ..> D1
+SC ..> D2
+GC ..> D3
+@enduml

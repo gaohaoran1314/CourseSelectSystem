@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 16
+skinparam state {
+  BackgroundColor #F7F9FC
+  BorderColor #3D7BD9
+  ArrowColor #1E4FA8
+  FontColor #1A2230
+  StartColor #0E3F8C
+  EndColor #0E3F8C
+}
+
+title 选课记录（Enrollment）状态模型
+
+state "未选课" as N
+state "已选课" as S
+state "已选课 · 成绩已发布\n（锁定）" as L
+
+[*] -down-> N
+N -down-> S : 选课成功\n四项校验全部通过
+N -left-> N : 选课被拒\n重复 / 满员 / 超学分 / 冲突
+S -right-> S : 选课被拒\n重复选课
+S -down-> L : 发布成绩\ngrades.published = TRUE
+S -right-> N : 退课成功\n无已发布成绩
+L -right-> L : 退课 / 改分被拒\n已发布成绩锁定
+@enduml

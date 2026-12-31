@@ -1,0 +1,226 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 15
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3D7BD9
+  ArrowColor #1E4FA8
+  FontColor #1A2230
+}
+skinparam classHeaderBackgroundColor #E8EFF8
+skinparam classAttributeIconSize 0
+
+package "common 公共层" {
+  class Result<T> {
+    +isOk() : bool
+    +code() : ErrorCode
+    +message() : string
+    +value() : T
+    +{static} ok(v) : Result<T>
+    +{static} fail(code, msg) : Result<T>
+  }
+  class TimeSlot {
+    +dayOfWeek : int
+    +startSection : int
+    +endSection : int
+    +overlaps(other) : bool
+    +isValid() : bool
+    +toString() : string
+  }
+}
+
+package "domain 领域层" {
+  class User {
+    #id : Id
+    #username : string
+    #name : string
+    #role : Role
+  }
+  class Student {
+    +kMaxSemesterCredits = 20
+    +grade : int
+    +canAddCredits(current, adding) : bool
+    +{static} hasTimeConflict(candidate, existing) : bool
+  }
+  class Teacher {
+    +department : string
+  }
+  class Course {
+    +id : Id
+    +code : string
+    +title : string
+    +credits : int
+    +capacity : int
+    +isFull(enrolledCount) : bool
+    +remainingCapacity(enrolledCount) : int
+  }
+  class TeachingTask {
+    +id : Id
+    +courseId : Id
+    +teacherId : Id
+    +semester : string
+  }
+  class Schedule {
+    +id : Id
+    +taskId : Id
+    +slot : TimeSlot
+    +room : string
+    +conflictsWith(other) : bool
+  }
+  class ScheduleRule {
+    +{static} isValidRoom(room) : bool
+    +{static} teacherConflict(...) : bool
+    +{static} roomConflict(...) : bool
+    +{static} taskConflict(...) : bool
+  }
+  class Enrollment {
+    +id() : Id
+    +studentId() : Id
+    +taskId() : Id
+    +belongsTo(studentId) : bool
+    +isForTask(taskId) : bool
+  }
+  class Grade {
+    +id : Id
+    +enrollmentId : Id
+    +score : double
+    +published : bool
+    +{static} validateScore(score) : Result<void>
+    +{static} create(id, enrollmentId, score) : Result<Grade>
+    +updateScore(newScore) : Result<void>
+    +publish() : Result<void>
+    +gradePoint() : double
+    +gradeLevel() : string
+    +isPassed() : bool
+  }
+}
+
+package "application 应用逻辑层" {
+  class EnrollmentController {
+    -dm_ : EnrollmentDataManager&
+    +selectCourse(studentId, taskId) : Result<void>
+    +dropCourse(studentId, taskId) : Result<void>
+    +listMyCourses(studentId) : Result<string>
+  }
+  class ScheduleController {
+    -dm_ : ScheduleDataManager&
+    +listTasks() : Result<string>
+    +arrangeTask(taskId, slot, room) : Result<void>
+    +adjustSchedule(scheduleId, slot, room) : Result<void>
+    +cancelSchedule(scheduleId) : Result<void>
+    +listSchedule() : Result<string>
+  }
+  class GradeController {
+    -dm_ : GradeDataManager&
+    +inputGrade(enrollmentId, score) : Result<void>
+    +publishGrades(taskId) : Result<void>
+    +queryGrades(taskId) : Result<string>
+  }
+}
+
+package "data 数据管理层" {
+  class DataManagerBase {
+    #connection_ : DbConnectionPtr
+    +execute(sql, params) : Result<int>
+    +query(sql, params) : Result<PgResultPtr>
+    +beginTransaction() : Result<void>
+    +commitTransaction() : Result<void>
+    +rollbackTransaction() : Result<void>
+  }
+  class EnrollmentDataManager {
+    +findByStudent(studentId) : Result<vector<Enrollment>>
+    +findByTask(taskId) : Result<vector<Enrollment>>
+    +findScheduleSlotsByStudent(studentId) : Result<vector<TimeSlot>>
+    +findScheduleSlotsByTask(taskId) : Result<vector<TimeSlot>>
+    +findEnrolledCourses(studentId) : Result<vector<EnrolledCourseInfo>>
+    +findStudentById(id) : Result<Student>
+    +findCourseById(id) : Result<Course>
+    +findTaskById(id) : Result<TeachingTask>
+    +hasPublishedGrade(studentId, taskId) : Result<bool>
+    +insert(e) : Result<void>
+    +remove(studentId, taskId) : Result<void>
+    +countByTask(taskId) : Result<int>
+  }
+  class ScheduleDataManager {
+    +listTasks() : Result<vector<TeachingTask>>
+    +listTaskInfos() : Result<vector<TaskInfo>>
+    +listScheduleRows() : Result<vector<ScheduleRow>>
+    +listSchedules() : Result<vector<Schedule>>
+    +listSchedulesByTask(taskId) : Result<vector<Schedule>>
+    +findScheduleById(id) : Result<Schedule>
+    +findTeacherIdByTask(taskId) : Result<Id>
+    +insertSchedule(s) : Result<void>
+    +updateSchedule(s) : Result<void>
+    +deleteSchedule(id) : Result<void>
+  }
+  class GradeDataManager {
+    +enrollmentExists(enrollmentId) : Result<bool>
+    +findByEnrollment(enrollmentId) : Result<optional<Grade>>
+    +upsert(g) : Result<void>
+    +findByTask(taskId) : Result<vector<Grade>>
+    +findDetailsByTask(taskId) : Result<vector<GradeDetail>>
+    +publishByTask(taskId) : Result<void>
+  }
+  class DbConnection {
+    +connect() : bool
+    +isConnected() : bool
+    +handle() : PGconn*
+    +lastError() : string
+  }
+}
+
+package "presentation 表现层" {
+  class TerminalApp {
+    +registerModule(name, items)
+    +run() : int
+  }
+  class EnrollmentView {
+    +menuItems() : vector<MenuItem>
+  }
+  class ScheduleView {
+    +menuItems() : vector<MenuItem>
+  }
+  class GradeView {
+    +menuItems() : vector<MenuItem>
+  }
+}
+
+' 继承关系
+User <|-- Student
+User <|-- Teacher
+
+' 组合与依赖
+Schedule *-- TimeSlot
+Schedule ..> ScheduleRule
+EnrollmentController ..> Student
+EnrollmentController ..> Course
+EnrollmentController ..> Enrollment
+
+' 层间调用
+TerminalApp o-- EnrollmentView
+TerminalApp o-- ScheduleView
+TerminalApp o-- GradeView
+
+EnrollmentView --> EnrollmentController
+ScheduleView --> ScheduleController
+GradeView --> GradeController
+
+EnrollmentController --> EnrollmentDataManager
+ScheduleController --> ScheduleDataManager
+GradeController --> GradeDataManager
+
+EnrollmentDataManager --|> DataManagerBase
+ScheduleDataManager --|> DataManagerBase
+GradeDataManager --|> DataManagerBase
+DataManagerBase o-- DbConnection
+
+EnrollmentDataManager ..> Enrollment : 映射
+EnrollmentDataManager ..> Course : 映射
+EnrollmentDataManager ..> TeachingTask : 映射
+ScheduleDataManager ..> Schedule : 映射
+ScheduleDataManager ..> TeachingTask : 映射
+GradeDataManager ..> Grade : 映射
+@enduml

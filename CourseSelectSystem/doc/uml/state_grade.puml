@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 16
+skinparam state {
+  BackgroundColor #F7F9FC
+  BorderColor #3D7BD9
+  ArrowColor #1E4FA8
+  FontColor #1A2230
+  StartColor #0E3F8C
+  EndColor #0E3F8C
+}
+
+title 成绩（Grade）状态模型
+
+state "未录入" as N
+state "已录入 · 未发布\n（published = FALSE）" as D
+state "已发布\n（published = TRUE）" as P
+
+[*] -down-> N
+N -down-> D : inputGrade 首次录入\n分数合法且选课记录存在
+N -left-> N : 录入被拒\n分数非法 / 记录不存在
+D -down-> P : publishGrades(taskId)\n按教学任务批量发布
+D -left-> D : inputGrade 重新评定\n未发布允许修改
+D -right-> N : 退课成功\n事务清理未发布成绩
+P -right-> P : 改分 / 退课 / 重复发布被拒
+@enduml

@@ -1,0 +1,61 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 15
+skinparam sequence {
+  ArrowColor #1E4FA8
+  LifeLineBorderColor #3D7BD9
+  ParticipantBackgroundColor #E8EFF8
+  ParticipantBorderColor #3D7BD9
+  ParticipantFontColor #1A2230
+  ActorBackgroundColor #E8EFF8
+  ActorBorderColor #3D7BD9
+  ActorFontColor #1A2230
+}
+
+title 交互模型：调课与取消排课
+
+actor "教学秘书" as Actor
+participant "ScheduleView\n（表现层）" as View
+participant "ScheduleController\n（应用逻辑层）" as Ctrl
+participant "ScheduleDataManager\n（数据管理层）" as DM
+database "PostgreSQL" as PG
+
+== 调课 adjustSchedule(scheduleId, slot, room) ==
+Actor -> View : 选择“调整排课”，输入排课记录编号、新时段、教室
+View -> Ctrl : adjustSchedule(scheduleId, slot, room)
+activate Ctrl
+Ctrl -> Ctrl : TimeSlot::isValid / ScheduleRule::isValidRoom
+Ctrl -> DM : findScheduleById(scheduleId)
+DM -> PG : SELECT ... FROM schedules WHERE id = $1
+DM --> Ctrl : Result<Schedule>（含原 taskId）
+Ctrl -> DM : beginTransaction()
+Ctrl -> Ctrl : checkAndSave(taskId, slot, room, excludeId = scheduleId)
+Ctrl -> DM : listTaskInfos / listSchedules
+DM --> Ctrl : 现有排课集合
+Ctrl -> Ctrl : 跳过 excludeId 自身后\n校验任务 / 教师 / 教室冲突
+alt 冲突
+  Ctrl -> DM : rollbackTransaction()
+  Ctrl --> View : Result<void>（Conflict）
+  View --> Actor : 打印冲突原因，原排课不变
+else 无冲突
+  Ctrl -> DM : updateSchedule(Schedule(scheduleId, taskId, slot, room))
+  DM -> PG : UPDATE schedules SET task_id, day_of_week, ... WHERE id = $1
+  Ctrl -> DM : commitTransaction()
+  Ctrl --> View : 成功
+  View --> Actor : 打印“调课成功”
+end
+deactivate Ctrl
+
+== 取消排课 cancelSchedule(scheduleId) ==
+Actor -> View : 选择“取消排课”，输入排课记录编号
+View -> Ctrl : cancelSchedule(scheduleId)
+activate Ctrl
+Ctrl -> DM : deleteSchedule(scheduleId)
+DM -> PG : DELETE FROM schedules WHERE id = $1
+DM --> Ctrl : Result<void>
+Ctrl --> View : Result<void>
+View --> Actor : 打印“取消成功”或失败原因
+deactivate Ctrl
+@enduml

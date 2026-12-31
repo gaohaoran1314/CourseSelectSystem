@@ -2,7 +2,9 @@
 
 负责人：李增海
 
-下面的类图对应排课部分的代码结构，可用 PlantUML 渲染后截图放进开发文档。
+下面的类图对应排课部分的代码结构，已渲染为截图 `doc/images/uml_schedule.png`（PlantUML 源文件：`doc/uml/uml_schedule.puml`）。
+
+![排课模块UML类图](images/uml_schedule.png)
 
 ```plantuml
 @startuml

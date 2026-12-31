@@ -1,0 +1,98 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 16
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #3D7BD9
+  ArrowColor #1E4FA8
+  FontColor #1A2230
+}
+skinparam classHeaderBackgroundColor #E8EFF8
+skinparam classAttributeIconSize 0
+
+package "表现层" {
+  class ScheduleView {
+    +menuItems() : vector<MenuItem>
+    -onArrangeTask()
+    -onAdjustSchedule()
+    -onCancelSchedule()
+    -onListSchedule()
+  }
+}
+
+package "应用逻辑层" {
+  class ScheduleController {
+    +listTasks() : Result<string>
+    +arrangeTask(taskId, slot, room) : Result<void>
+    +adjustSchedule(scheduleId, slot, room) : Result<void>
+    +cancelSchedule(scheduleId) : Result<void>
+    +listSchedule() : Result<string>
+    -checkAndSave(taskId, slot, room, excludeId) : Result<void>
+  }
+}
+
+package "领域层" {
+  class TimeSlot {
+    +dayOfWeek : int
+    +startSection : int
+    +endSection : int
+    +overlaps(other) : bool
+    +isValid() : bool
+    +toString() : string
+  }
+  class TeachingTask {
+    +id() : Id
+    +courseId() : Id
+    +teacherId() : Id
+    +semester() : string
+  }
+  class Schedule {
+    +id() : Id
+    +taskId() : Id
+    +slot() : TimeSlot
+    +room() : string
+    +conflictsWith(other) : bool
+  }
+  class ScheduleRule {
+    +{static} isValidRoom(room) : bool
+    +{static} teacherConflict(...) : bool
+    +{static} roomConflict(...) : bool
+    +{static} taskConflict(...) : bool
+  }
+}
+
+package "数据管理层" {
+  class DataManagerBase {
+    #connection_ : DbConnectionPtr
+    +execute(sql, params) : Result<int>
+    +query(sql, params) : Result<PgResultPtr>
+    +beginTransaction() : Result<void>
+    +commitTransaction() : Result<void>
+    +rollbackTransaction() : Result<void>
+  }
+  class ScheduleDataManager {
+    +listTasks() : Result<vector<TeachingTask>>
+    +listTaskInfos() : Result<vector<TaskInfo>>
+    +listScheduleRows() : Result<vector<ScheduleRow>>
+    +listSchedules() : Result<vector<Schedule>>
+    +listSchedulesByTask(taskId) : Result<vector<Schedule>>
+    +findScheduleById(id) : Result<Schedule>
+    +findTeacherIdByTask(taskId) : Result<Id>
+    +insertSchedule(schedule) : Result<void>
+    +updateSchedule(schedule) : Result<void>
+    +deleteSchedule(id) : Result<void>
+  }
+}
+
+ScheduleView --> ScheduleController : 调用
+ScheduleController --> ScheduleDataManager : 读写
+ScheduleDataManager --|> DataManagerBase : 继承
+ScheduleDataManager ..> Schedule : 映射
+ScheduleDataManager ..> TeachingTask : 映射
+ScheduleController ..> ScheduleRule : 冲突判定
+ScheduleController ..> Schedule : 组装
+Schedule *-- TimeSlot : 包含
+@enduml

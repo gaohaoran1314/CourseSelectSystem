@@ -1,0 +1,59 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 15
+skinparam sequence {
+  ArrowColor #1E4FA8
+  LifeLineBorderColor #3D7BD9
+  ParticipantBackgroundColor #E8EFF8
+  ParticipantBorderColor #3D7BD9
+  ParticipantFontColor #1A2230
+  ActorBackgroundColor #E8EFF8
+  ActorBorderColor #3D7BD9
+  ActorFontColor #1A2230
+}
+
+title 交互模型：发布成绩与查询成绩
+
+actor "教师" as Actor
+participant "GradeView\n（表现层）" as View
+participant "GradeController\n（应用逻辑层）" as Ctrl
+participant "GradeDataManager\n（数据管理层）" as DM
+database "PostgreSQL" as PG
+
+== 发布成绩 publishGrades(taskId) ==
+Actor -> View : 选择“发布成绩”，输入教学任务编号
+View -> Ctrl : publishGrades(taskId)
+activate Ctrl
+Ctrl -> DM : findByTask(taskId)
+DM -> PG : SELECT grades JOIN enrollments WHERE task_id = $1
+DM --> Ctrl : Result<vector<Grade>>
+Ctrl -> Ctrl : 校验：无成绩 / 已全部发布
+alt 无成绩记录
+  Ctrl --> View : Result<void>（NotFound）
+  View --> Actor : 打印“暂无成绩记录，无法发布”
+else 已全部发布
+  Ctrl --> View : Result<void>（Conflict）
+  View --> Actor : 打印“成绩已全部发布，无需重复发布”
+else 存在未发布成绩
+  Ctrl -> DM : publishByTask(taskId)
+  DM -> PG : UPDATE grades SET published = TRUE\n... AND g.published = FALSE
+  DM --> Ctrl : Result<void>
+  Ctrl --> View : 成功
+  View --> Actor : 打印“发布成功”
+end
+deactivate Ctrl
+
+== 查询成绩 queryGrades(taskId) ==
+Actor -> View : 选择“查询成绩”，输入教学任务编号
+View -> Ctrl : queryGrades(taskId)
+activate Ctrl
+Ctrl -> DM : findDetailsByTask(taskId)
+DM -> PG : SELECT 选课记录 LEFT JOIN grades（含未录入学生）
+DM --> Ctrl : Result<vector<GradeDetail>>
+Ctrl -> Ctrl : Grade::gradePoint / gradeLevel / isPassed\n汇总平均分、平均绩点、及格人数
+Ctrl --> View : Result<string>（成绩单文本）
+View --> Actor : 打印成绩单与统计
+deactivate Ctrl
+@enduml

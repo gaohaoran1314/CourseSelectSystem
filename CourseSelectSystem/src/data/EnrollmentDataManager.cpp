@@ -240,8 +240,16 @@ Result<void> EnrollmentDataManager::insert(const Enrollment& enrollment) {
 }
 
 // 删除指定学生的指定选课记录（事务内执行，删除 0 行视为记录不存在）
+// 同一事务先清理该选课记录下「未发布」的成绩：控制器已预检“已发布成绩禁止退课”，
+// 这里用 published = FALSE 限定范围，删选课记录时仍由外键作为最后防线，已发布成绩不会被连带删除
 Result<void> EnrollmentDataManager::remove(Id studentId, Id taskId) {
     return runInTransaction(*this, [&]() -> Result<void> {
+        auto dg = execute(
+            "DELETE FROM grades WHERE published = FALSE AND enrollment_id IN ("
+            "  SELECT id FROM enrollments WHERE student_id = $1 AND task_id = $2)",
+            {std::to_string(studentId), std::to_string(taskId)});
+        if (!dg.isOk()) return Result<void>::fail(dg.code(), dg.message());
+
         auto er = execute(
             "DELETE FROM enrollments WHERE student_id = $1 AND task_id = $2",
             {std::to_string(studentId), std::to_string(taskId)});

@@ -1,0 +1,26 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 16
+skinparam state {
+  BackgroundColor #F7F9FC
+  BorderColor #3D7BD9
+  ArrowColor #1E4FA8
+  FontColor #1A2230
+  StartColor #0E3F8C
+  EndColor #0E3F8C
+}
+
+title 排课（Schedule）状态模型
+
+state "待排课\n（schedules 无记录）" as N
+state "已排课\n（schedules 有记录）" as S
+
+[*] -down-> N
+N -down-> S : arrangeTask\n三类冲突校验通过并提交
+N -left-> N : 排课被拒\n时段 / 教室非法或冲突
+S -right-> S : adjustSchedule 调课\n排除自身重新校验
+S -left-> S : 调课被拒 / 追加时段
+S -down-> N : cancelSchedule\n删除该条排课记录
+@enduml

@@ -1,0 +1,52 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 15
+skinparam sequence {
+  ArrowColor #1E4FA8
+  LifeLineBorderColor #3D7BD9
+  ParticipantBackgroundColor #E8EFF8
+  ParticipantBorderColor #3D7BD9
+  ParticipantFontColor #1A2230
+  ActorBackgroundColor #E8EFF8
+  ActorBorderColor #3D7BD9
+  ActorFontColor #1A2230
+}
+
+title 交互模型：安排教学任务（ScheduleController::arrangeTask）
+
+actor "教学秘书" as Actor
+participant "ScheduleView\n（表现层）" as View
+participant "ScheduleController\n（应用逻辑层）" as Ctrl
+participant "ScheduleDataManager\n（数据管理层）" as DM
+database "PostgreSQL" as PG
+
+Actor -> View : 选择“安排教学任务”，输入任务编号、星期、节次、教室
+View -> Ctrl : arrangeTask(taskId, slot, room)
+activate Ctrl
+
+Ctrl -> Ctrl : TimeSlot::isValid / ScheduleRule::isValidRoom
+Ctrl -> DM : findTeacherIdByTask(taskId)
+DM -> PG : SELECT teacher_id FROM teaching_tasks WHERE id = $1
+DM --> Ctrl : Result<Id>
+
+Ctrl -> DM : beginTransaction()
+Ctrl -> DM : listTaskInfos / listSchedules
+DM -> PG : SELECT teaching_tasks / schedules
+DM --> Ctrl : 任务信息与现有排课
+Ctrl -> Ctrl : ScheduleRule::taskConflict\nteacherConflict / roomConflict\n（排除 excludeId = 0）
+
+alt 冲突或任一数据访问失败
+  Ctrl -> DM : rollbackTransaction()
+  Ctrl --> View : Result<void>（Conflict / NotFound / DbError）
+  View --> Actor : 打印失败原因
+else 无冲突
+  Ctrl -> DM : insertSchedule(Schedule(0, taskId, slot, room))
+  DM -> PG : INSERT INTO schedules
+  Ctrl -> DM : commitTransaction()
+  Ctrl --> View : 成功
+  View --> Actor : 打印“排课成功”
+end
+deactivate Ctrl
+@enduml

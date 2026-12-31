@@ -1,0 +1,20 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Alibaba PuHuiTi 2.0"
+skinparam defaultFontSize 16
+skinparam actorStyle awesome
+left to right direction
+
+actor "操作者\n(学生/教师/教学秘书)" as User
+rectangle "选课系统 CourseSelectSystem" {
+  interface "终端菜单界面" as UI
+  node "四层业务核心" as Core
+}
+database "PostgreSQL\ncourse_select" as DB
+artifact "系统应用菜单\n(.desktop)" as Menu
+
+User --> UI : 键盘输入 / 查看结果
+Menu --> UI : 启动程序
+Core --> DB : libpq 参数化 SQL\n连接 / 查询 / 事务
+@enduml
