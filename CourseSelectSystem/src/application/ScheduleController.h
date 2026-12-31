@@ -13,11 +13,16 @@ class ScheduleController {
 public:
     explicit ScheduleController(ScheduleDataManager& dm) : dm_(dm) {}
 
+    Result<std::string> listTasks();
     Result<void> arrangeTask(Id taskId, TimeSlot slot, const std::string& room);
     Result<void> adjustSchedule(Id scheduleId, TimeSlot slot, const std::string& room);
+    Result<void> cancelSchedule(Id scheduleId);
     Result<std::string> listSchedule();
 
 private:
+    // 在事务内检查冲突并写入排课；excludeId 为调课时要排除的原记录编号
+    Result<void> checkAndSave(Id taskId, TimeSlot slot, const std::string& room, Id excludeId);
+
     ScheduleDataManager& dm_;
 };
 

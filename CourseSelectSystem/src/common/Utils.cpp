@@ -51,6 +51,12 @@ bool TimeSlot::overlaps(const TimeSlot& other) const {
     return startSection <= other.endSection && other.startSection <= endSection;
 }
 
+bool TimeSlot::isValid() const {
+    return dayOfWeek >= 1 && dayOfWeek <= 7 &&
+           startSection >= 1 && startSection <= 12 &&
+           endSection >= startSection && endSection <= 12;
+}
+
 std::string TimeSlot::toString() const {
     return "周" + std::to_string(dayOfWeek) + " 第" + std::to_string(startSection) +
            "-" + std::to_string(endSection) + "节";

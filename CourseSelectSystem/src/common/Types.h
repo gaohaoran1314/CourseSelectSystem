@@ -55,6 +55,8 @@ struct TimeSlot {
 
     // 判断两个时段是否重叠
     bool overlaps(const TimeSlot& other) const;
+    // 校验星期、节次范围是否合法
+    bool isValid() const;
     std::string toString() const;
 };
 
