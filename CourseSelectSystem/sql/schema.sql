@@ -58,3 +58,6 @@ CREATE TABLE IF NOT EXISTS grades (
     score           NUMERIC(5,2) NOT NULL CHECK (score BETWEEN 0 AND 100),
     published       BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+-- 成绩按教学任务查询/发布时经 enrollments.task_id 关联，补充索引（幂等）
+CREATE INDEX IF NOT EXISTS idx_enrollments_task ON enrollments(task_id);
