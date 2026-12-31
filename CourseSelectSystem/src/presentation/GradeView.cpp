@@ -16,7 +16,7 @@ void GradeView::onInputGrade() {
     std::cout << "选课记录编号: ";
     int enrollmentId = 0;
     if (!readInt(enrollmentId)) { std::cout << "输入无效\n"; return; }
-    std::cout << "分数: ";
+    std::cout << "分数(0~100，已发布成绩不可修改): ";
     double score = 0.0;
     std::string line = readLineTrimmed();
     try {
