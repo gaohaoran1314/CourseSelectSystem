@@ -27,3 +27,11 @@ INSERT INTO schedules (task_id, day_of_week, start_section, end_section, room) V
     (1, 1, 1, 2, 'A101'),
     (2, 3, 3, 4, 'B202')
 ON CONFLICT DO NOTHING;
+
+-- 成绩模块联调数据（唐吴汗）：为 2026-2027-1 学期教学任务生成选课记录，幂等可重复执行
+INSERT INTO enrollments (student_id, task_id)
+SELECT s.id, t.id
+FROM students s
+CROSS JOIN teaching_tasks t
+WHERE t.semester = '2026-2027-1'
+ON CONFLICT (student_id, task_id) DO NOTHING;
